@@ -47,6 +47,12 @@ int CSession::GetSpriteJob(int job, int costumeJob, bool spriteIndex) {
     return job;
   }
 
+#if defined(RODECOMP_PORT)
+  if (!this->IsSecondJob(costumeJob)) {
+    costumeJob = job;
+  }
+#endif
+
   const int mount = g_session.GetJobMountType(job);
 
   switch (costumeJob) {

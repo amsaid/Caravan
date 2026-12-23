@@ -577,9 +577,7 @@ state logic runs. Chosen with the user (2026-12-01). Nothing loads
 like GDI: fonts resolved through fontconfig (face name, weight, italic, and the
 LOGFONT character set as a language: 굴림 / HANGUL_CHARSET finds an installed
 Korean font), GDI sizing (negative height = em, positive = cell height from the
-OS/2 Windows metrics), monochrome glyphs for `NONANTIALIASED_QUALITY` except
-below 14 px, where grayscale antialiasing keeps small Linux UI labels legible,
-TA_*
+OS/2 Windows metrics), monochrome glyphs for `NONANTIALIASED_QUALITY`, TA_*
 alignment, OPAQUE / TRANSPARENT backgrounds, a per-language fallback face, and
 GDI's habit of writing zero into unused / alpha bits. `EnumFontFamiliesExA`
 enumerates fontconfig's families honestly (the client then falls back to
@@ -587,6 +585,20 @@ creating its font without a face name). `AddFontResourceExA` and GDI+
 `PrivateFontCollection::AddFontFile` register files with fontconfig and read
 the family name with FreeType. Linux builds need `libfreetype-dev` and
 `libfontconfig-dev`, and a Korean font to show Korean text (e.g. `fonts-nanum`).
+
+**No antialiasing on colour-keyed UI surfaces (2026-12-23).** The client
+requests `NONANTIALIASED_QUALITY`, but an earlier Linux change antialiased
+glyphs below 14 px. UI controls clear their bitmaps to the transparent key
+`0xFFFF00FF`, so blending black glyph coverage against magenta left purple
+fringes around every small label after upload. FreeType now honours the
+requested monochrome rendering again, matching the Windows client.
+
+**Stale body class after a job change (2026-12-23).** rAthena can leave a
+character's `body` field at 0 (or its old class) after `jobchange`. The Linux
+build's `CSession::GetSpriteJob` now falls back to the actual job unless the
+body field is a second-outfit job id (4332–4349), so class bodies and weapon
+glows resolve to their real sprite files instead of `초보자\초보자_...` and
+missing-file message boxes.
 
 **Font sizes follow the VDMX table (2026-12-03).** UI text was visibly larger
 than on Windows (the collapsed basic info window filled its width). The

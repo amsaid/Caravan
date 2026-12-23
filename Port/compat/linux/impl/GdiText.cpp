@@ -66,8 +66,6 @@ FontObject::~FontObject() = default;
 
 namespace {
 
-constexpr FT_UInt kSmallTextAntialiasThreshold = 14;
-
 PORT_NO_DESTROY std::recursive_mutex g_textMutex;
 
 FT_Library Library() {
@@ -251,10 +249,10 @@ std::shared_ptr<FontFace> OpenFace(const std::string& file, int index, LONG heig
   }
   font->syntheticBold = bold && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
   font->syntheticItalic = italic && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0;
-  // The client requests non-antialiased GDI text, but 1-bit coverage makes
-  // small Linux UI labels notably harder to read. Keep larger text unchanged.
-  const FT_UInt actualPixels = face->size != nullptr ? face->size->metrics.y_ppem : pixels;
-  font->monochrome = monochrome && actualPixels >= kSmallTextAntialiasThreshold;
+  // Honour NONANTIALIASED_QUALITY exactly: UI text is drawn into surfaces
+  // filled with the colour-key magenta, so grayscale glyph coverage blended
+  // with that background becomes visible purple fringes after upload.
+  font->monochrome = monochrome;
   return font;
 }
 
