@@ -99,6 +99,7 @@ std::wstring ToWide(UINT codePage, std::string_view text);
 std::string FromWide(UINT codePage, std::wstring_view text);
 std::string AnsiToUtf8(std::string_view text);
 std::string Utf8ToAnsi(std::string_view text);
+std::string FilesystemNameToAnsi(std::string_view text);
 std::string WideToUtf8(std::wstring_view text);
 std::wstring Utf8ToWide(std::string_view text);
 

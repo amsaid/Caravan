@@ -153,6 +153,40 @@ void AppendUtf8(std::string& out, char32_t code) {
   }
 }
 
+bool IsValidUtf8(std::string_view text) {
+  for (std::size_t index = 0; index < text.size();) {
+    const auto first = static_cast<unsigned char>(text[index]);
+    if (first < 0x80) {
+      ++index;
+      continue;
+    }
+
+    std::size_t length;
+    if (first >= 0xC2 && first <= 0xDF) {
+      length = 2;
+    } else if (first >= 0xE0 && first <= 0xEF) {
+      length = 3;
+    } else if (first >= 0xF0 && first <= 0xF4) {
+      length = 4;
+    } else {
+      return false;
+    }
+    if (length > text.size() - index) {
+      return false;
+    }
+    for (std::size_t part = 1; part < length; ++part) {
+      const auto next = static_cast<unsigned char>(text[index + part]);
+      if ((next & 0xC0) != 0x80 || (part == 1 &&
+          ((first == 0xE0 && next < 0xA0) || (first == 0xED && next >= 0xA0) ||
+           (first == 0xF0 && next < 0x90) || (first == 0xF4 && next >= 0x90)))) {
+        return false;
+      }
+    }
+    index += length;
+  }
+  return true;
+}
+
 }  // namespace
 
 UINT AnsiCodePage() {
@@ -291,6 +325,10 @@ std::string Utf8ToAnsi(std::string_view text) {
     }
   }
   return std::string(text);
+}
+
+std::string FilesystemNameToAnsi(std::string_view text) {
+  return IsValidUtf8(text) ? Utf8ToAnsi(text) : std::string(text);
 }
 
 }  // namespace port::win32

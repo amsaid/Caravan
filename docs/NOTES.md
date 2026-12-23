@@ -447,7 +447,11 @@ links against, on POSIX and SDL3. It is an OBJECT library linked into `caravan`.
 
 Paths: `HostPath()` converts ANSI (CP949) to UTF-8, `\` to `/`, drops trailing
 spaces and dots of each name like Windows does, and matches existing names
-case-insensitively. The client's own CRT calls (`std::fopen`, `_access`,
+case-insensitively. When a Korean component is missing, it also tries the
+original ANSI bytes for Linux asset trees extracted without decoding CP949.
+`FindFirstFileA` likewise preserves invalid-UTF-8 filesystem names as their
+original ANSI bytes when returning them to the client.
+The client's own CRT calls (`std::fopen`, `_access`,
 `_mkdir`, `std::ofstream`, Lua's `fopen`) reach it because the executable
 defines `fopen`, `fopen64`, `access`, `mkdir`, `rmdir`, `unlink`, `remove`,
 `rename`, `chmod` itself and forwards to libc (`dlsym(RTLD_NEXT)`). Absolute
@@ -573,7 +577,9 @@ state logic runs. Chosen with the user (2026-12-01). Nothing loads
 like GDI: fonts resolved through fontconfig (face name, weight, italic, and the
 LOGFONT character set as a language: 굴림 / HANGUL_CHARSET finds an installed
 Korean font), GDI sizing (negative height = em, positive = cell height from the
-OS/2 Windows metrics), monochrome glyphs for `NONANTIALIASED_QUALITY`, TA_*
+OS/2 Windows metrics), monochrome glyphs for `NONANTIALIASED_QUALITY` except
+below 14 px, where grayscale antialiasing keeps small Linux UI labels legible,
+TA_*
 alignment, OPAQUE / TRANSPARENT backgrounds, a per-language fallback face, and
 GDI's habit of writing zero into unused / alpha bits. `EnumFontFamiliesExA`
 enumerates fontconfig's families honestly (the client then falls back to

@@ -410,7 +410,7 @@ HANDLE FindFirstFileA(LPCSTR pattern, LPWIN32_FIND_DATAA data) {
 #endif
     item.nFileSizeHigh = static_cast<DWORD>(static_cast<std::uint64_t>(info.st_size) >> 32);
     item.nFileSizeLow = static_cast<DWORD>(info.st_size);
-    const std::string ansi = Utf8ToAnsi(name);
+    const std::string ansi = FilesystemNameToAnsi(name);
     std::strncpy(item.cFileName, ansi.c_str(), sizeof(item.cFileName) - 1);
     find->entries.push_back(item);
   }

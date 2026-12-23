@@ -6,6 +6,8 @@
 // and then looks each component up case-insensitively, keeping the spelling
 // found on disk. Components that do not exist yet (a file about to be
 // created) are kept as written.
+// If an extracted asset directory kept its original CP949 bytes on Linux,
+// lookup also tries those bytes after the UTF-8 spelling fails.
 //
 // Western spelling: a Korean folder extracted on a Windows with a Western
 // code page (or under Wine) holds the CP949 bytes read as Windows-1252, e.g.
@@ -155,6 +157,16 @@ std::string HostPath(const char* path, PathEncoding encoding) {
               // Exists() first: the Mac file system matches the decomposed
               // accents a Mac copy stores ("A" + U+0300 for "À") itself.
               match = Exists(resolved + western) ? western : FindEntry(resolved, western);
+            }
+          }
+          if (match.empty()) {
+            const std::string ansi = Utf8ToAnsi(component);
+            bool hasHighByte = false;
+            for (const unsigned char byte : ansi) {
+              hasHighByte |= byte >= 0x80;
+            }
+            if (ansi != component && hasHighByte) {
+              match = Exists(resolved + ansi) ? ansi : FindEntry(resolved, ansi);
             }
           }
           if (!match.empty()) {

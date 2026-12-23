@@ -52,3 +52,16 @@ target_include_directories(port_features_test PRIVATE "${rodecomp_port_SOURCE_DI
 port_add_test(port_http_client_test HttpClientTest.cpp TestMain.h)
 target_link_libraries(port_http_client_test PRIVATE port::compat)
 target_include_directories(port_http_client_test PRIVATE "${rodecomp_port_SOURCE_DIR}")
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  port_add_test(port_filename_encoding_test FileNameEncodingTest.cpp TestMain.h)
+  target_link_libraries(port_filename_encoding_test PRIVATE port_win32_linux port::compat)
+  target_include_directories(port_filename_encoding_test PRIVATE
+    "${rodecomp_port_SOURCE_DIR}/compat/linux/impl"
+    "${rodecomp_port_SOURCE_DIR}/compat/linux")
+  port_add_test(port_host_path_test HostPathTest.cpp TestMain.h
+    "${rodecomp_port_SOURCE_DIR}/compat/linux/impl/HostPath.cpp")
+  target_include_directories(port_host_path_test PRIVATE
+    "${rodecomp_port_SOURCE_DIR}/compat/linux/impl"
+    "${rodecomp_port_SOURCE_DIR}/compat/linux")
+endif()
