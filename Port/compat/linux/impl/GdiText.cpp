@@ -66,6 +66,8 @@ FontObject::~FontObject() = default;
 
 namespace {
 
+constexpr FT_UInt kSmallTextAntialiasThreshold = 14;
+
 PORT_NO_DESTROY std::recursive_mutex g_textMutex;
 
 FT_Library Library() {
@@ -249,10 +251,11 @@ std::shared_ptr<FontFace> OpenFace(const std::string& file, int index, LONG heig
   }
   font->syntheticBold = bold && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
   font->syntheticItalic = italic && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0;
-  // Honour NONANTIALIASED_QUALITY exactly: UI text is drawn into surfaces
-  // filled with the colour-key magenta, so grayscale glyph coverage blended
-  // with that background becomes visible purple fringes after upload.
-  font->monochrome = monochrome;
+  // Small Linux UI labels read better with grayscale coverage. BlendPixel
+  // thresholds coverage over the transparent colour key instead of blending
+  // against magenta, which would leave purple fringes after upload.
+  const FT_UInt actualPixels = face->size != nullptr ? face->size->metrics.y_ppem : pixels;
+  font->monochrome = monochrome && actualPixels >= kSmallTextAntialiasThreshold;
   return font;
 }
 
@@ -301,8 +304,11 @@ std::shared_ptr<FontFace> Resolve(const LOGFONTA& font) {
   std::string file;
   int index = 0;
   std::shared_ptr<FontFace> face;
-  if (Match(family, language, bold, italic, file, index)) {
-    face = OpenFace(file, index, font.lfHeight, bold, italic, monochrome);
+  const bool koreanDefault = family.empty() && std::strcmp(language, "ko") == 0;
+  const std::string matchFamily = koreanDefault ? std::string("Arial") : family;
+  const LONG faceHeight = koreanDefault && font.lfHeight > 0 ? -font.lfHeight : font.lfHeight;
+  if (Match(matchFamily, language, bold, italic, file, index)) {
+    face = OpenFace(file, index, faceHeight, bold, italic, monochrome);
   }
   if (face != nullptr) {
     PORT_LOG_DEBUG("Font '%s' height %ld charset %u quality %u -> %s (%s), %u px", family.c_str(),
@@ -311,8 +317,10 @@ std::shared_ptr<FontFace> Resolve(const LOGFONTA& font) {
                    static_cast<unsigned>(face->face->size != nullptr ? face->face->size->metrics.y_ppem : 0));
     std::string fallbackFile;
     int fallbackIndex = 0;
-    if (Match("", language, bold, italic, fallbackFile, fallbackIndex) && (fallbackFile != file || fallbackIndex != index)) {
-      face->fallback = OpenFace(fallbackFile, fallbackIndex, font.lfHeight, bold, italic, monochrome);
+    const char* fallbackFamily = koreanDefault ? "Gulim" : "";
+    const LONG fallbackHeight = koreanDefault && font.lfHeight > 0 ? font.lfHeight + 3 : font.lfHeight;
+    if (Match(fallbackFamily, language, bold, italic, fallbackFile, fallbackIndex) && (fallbackFile != file || fallbackIndex != index)) {
+      face->fallback = OpenFace(fallbackFile, fallbackIndex, fallbackHeight, bold, italic, monochrome);
     }
   } else {
     PORT_LOG_WARN("No font found for '%s' (%s): text is not drawn", family.c_str(), language);

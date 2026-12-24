@@ -100,6 +100,17 @@ void BlendPixel(BitmapObject& bitmap, int x, int y, COLORREF color, int coverage
       b = (value & 31) * 255 / 31;
     }
   }
+  // UI controls clear their bitmaps to the colour-key magenta 0xFFFF00FF.
+  // Blending medium coverage with that key turns into opaque purple fringes
+  // after the 1-bit-alpha texture upload; threshold coverage to text ink
+  // instead so small glyphs stay readable and the background stays keyed out.
+  constexpr int kKeyBackgroundCoverage = 128;
+  if (r == 255 && g == 0 && b == 255) {
+    if (coverage >= kKeyBackgroundCoverage) {
+      PutPixel(bitmap, x, y, color);
+    }
+    return;
+  }
   const auto mix = [coverage](std::uint32_t from, std::uint32_t to) { return (from * (255 - coverage) + to * coverage) / 255; };
   PutPixel(bitmap, x, y, RGB(mix(r, GetRValue(color)), mix(g, GetGValue(color)), mix(b, GetBValue(color))));
 }

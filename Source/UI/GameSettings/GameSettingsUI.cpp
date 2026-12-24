@@ -2532,6 +2532,9 @@ void GameSettingsUI::CUIGroupEmblem::OnCreate(int width, int height) {
   this->m_title = new CUIStaticText();
   this->m_title->SetSize(85, 13);
   this->m_title->Move(19, 12);
+#if defined(RODECOMP_PORT)
+  this->m_title->SetSize(90, 13);
+#endif
   this->m_title->SetText(OBFUSCATE_TEXT("엠블렘 테두리", 0x4331A17F33095FEBULL));
   this->m_title->SetFitText(0);
   this->m_title->SetAlign(0, 0);
@@ -2545,6 +2548,9 @@ void GameSettingsUI::CUIGroupEmblem::OnCreate(int width, int height) {
   this->m_onButton = new CUIRadioButton();
   this->m_onButton->SetSize(12, 12);
   this->m_onButton->Move(110, 12);
+#if defined(RODECOMP_PORT)
+  this->m_onButton->Move(113, 12);
+#endif
   this->m_onButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
   {
     auto* const onButton = this->m_onButton;
@@ -2561,6 +2567,9 @@ void GameSettingsUI::CUIGroupEmblem::OnCreate(int width, int height) {
   this->m_onText = new CUIStaticText();
   this->m_onText->SetSize(50, 13);
   this->m_onText->Move(127, 12);
+#if defined(RODECOMP_PORT)
+  this->m_onText->Move(130, 12);
+#endif
   this->m_onText->SetText(OBFUSCATE_TEXT("보이기", 0x0B7109397F6B1387ULL));
   this->m_onText->SetFitText(0);
   this->m_onText->SetAlign(0, 0);
@@ -2778,6 +2787,9 @@ void GameSettingsUI::CUIGroupLogInOut::OnCreate(int width, int height) {
   this->m_title = new CUIStaticText();
   this->m_title->SetSize(100, 12);
   this->m_title->Move(19, 12);
+#if defined(RODECOMP_PORT)
+  this->m_title->SetSize(103, 12);
+#endif
   this->m_title->SetText(OBFUSCATE_TEXT("로그인 알림", 0x0F15B16B5BAFD57FULL));
   this->m_title->SetFitText(0);
   this->m_title->SetAlign(0, 0);
@@ -2792,6 +2804,9 @@ void GameSettingsUI::CUIGroupLogInOut::OnCreate(int width, int height) {
   onButton = new CUIRadioButton();
   onButton->SetSize(12, 12);
   onButton->Move(110, 12);
+#if defined(RODECOMP_PORT)
+  onButton->Move(124, 12);
+#endif
   onButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
   {
     auto* const onButton = this->m_onButton;
@@ -2808,6 +2823,9 @@ void GameSettingsUI::CUIGroupLogInOut::OnCreate(int width, int height) {
   this->m_onText = new CUIStaticText();
   this->m_onText->SetSize(100, 12);
   this->m_onText->Move(127, 12);
+#if defined(RODECOMP_PORT)
+  this->m_onText->Move(141, 12);
+#endif
   this->m_onText->SetText(OBFUSCATE_TEXT("켜기", 0x6BA1C1132F033B75ULL));
   this->m_onText->SetFitText(0);
   this->m_onText->SetAlign(0, 0);
@@ -2869,6 +2887,9 @@ void GameSettingsUI::CUIGroupProcessPriority::OnCreate(int width, int height) {
   this->m_highButton = new CUIRadioButton();
   this->m_highButton->SetSize(12, 12);
   this->m_highButton->Move(110, 12);
+#if defined(RODECOMP_PORT)
+  this->m_highButton->Move(114, 12);
+#endif
   this->m_highButton->SetOnSelect([this](CUIRadioButton* button) { this->OnSelect(button); });
   {
     auto* const highButton = this->m_highButton;
@@ -2885,6 +2906,9 @@ void GameSettingsUI::CUIGroupProcessPriority::OnCreate(int width, int height) {
   this->m_highText = new CUIStaticText();
   this->m_highText->SetSize(100, 13);
   this->m_highText->Move(127, 12);
+#if defined(RODECOMP_PORT)
+  this->m_highText->Move(131, 12);
+#endif
   this->m_highText->SetText(OBFUSCATE_SOURCE_TEXT("높음", 0xBF2B4B31397FF5A7ULL));
   this->m_highText->SetFitText(0);
   this->m_highText->SetAlign(0, 0);
@@ -2990,6 +3014,9 @@ void GameSettingsUI::CUIGroupRodexSpam::OnCreate(int width, int height) {
   this->m_onText = new CUIStaticText();
   this->m_onText->SetSize(100, 13);
   this->m_onText->Move(127, 12);
+#if defined(RODECOMP_PORT)
+  this->m_onText->SetSize(200, 13);
+#endif
   this->m_onText->SetText(OBFUSCATE_TEXT("모든 유저 수신", 0x39FF7FB50DEB998FULL));
   this->m_onText->SetFitText(0);
   this->m_onText->SetAlign(0, 0);
@@ -3019,6 +3046,9 @@ void GameSettingsUI::CUIGroupRodexSpam::OnCreate(int width, int height) {
   this->m_offText = new CUIStaticText();
   this->m_offText->SetSize(130, 13);
   this->m_offText->Move(127, 36);
+#if defined(RODECOMP_PORT)
+  this->m_offText->SetSize(200, 13);
+#endif
   this->m_offText->SetText(OBFUSCATE_SOURCE_TEXT("임의 유저 수신 거부", 0xE7978FB5A94DD7FDULL));
   this->m_offText->SetFitText(0);
   this->m_offText->SetAlign(0, 0);
@@ -3037,6 +3067,9 @@ void GameSettingsUI::CUIGroupSound::OnCreate(int width, int height) {
   this->m_title = new CUIStaticText();
   this->m_title->SetSize(75, 13);
   this->m_title->Move(19, 12);
+#if defined(RODECOMP_PORT)
+  this->m_title->SetSize(89, 13);
+#endif
   this->m_title->SetText(OBFUSCATE_TEXT("사운드 설정", 0x6BDF334F2BFDAD51ULL));
   this->m_title->SetFitText(0);
   this->m_title->SetAlign(0, 0);

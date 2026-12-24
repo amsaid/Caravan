@@ -577,7 +577,9 @@ state logic runs. Chosen with the user (2026-12-01). Nothing loads
 like GDI: fonts resolved through fontconfig (face name, weight, italic, and the
 LOGFONT character set as a language: 굴림 / HANGUL_CHARSET finds an installed
 Korean font), GDI sizing (negative height = em, positive = cell height from the
-OS/2 Windows metrics), monochrome glyphs for `NONANTIALIASED_QUALITY`, TA_*
+OS/2 Windows metrics), grayscale glyphs for `NONANTIALIASED_QUALITY` below
+14 px (thresholded over the transparent colour key; see below), monochrome
+above, TA_*
 alignment, OPAQUE / TRANSPARENT backgrounds, a per-language fallback face, and
 GDI's habit of writing zero into unused / alpha bits. `EnumFontFamiliesExA`
 enumerates fontconfig's families honestly (the client then falls back to
@@ -586,12 +588,34 @@ creating its font without a face name). `AddFontResourceExA` and GDI+
 the family name with FreeType. Linux builds need `libfreetype-dev` and
 `libfontconfig-dev`, and a Korean font to show Korean text (e.g. `fonts-nanum`).
 
-**No antialiasing on colour-keyed UI surfaces (2026-12-23).** The client
-requests `NONANTIALIASED_QUALITY`, but an earlier Linux change antialiased
-glyphs below 14 px. UI controls clear their bitmaps to the transparent key
-`0xFFFF00FF`, so blending black glyph coverage against magenta left purple
-fringes around every small label after upload. FreeType now honours the
-requested monochrome rendering again, matching the Windows client.
+**Antialiasing on colour-keyed UI surfaces (2026-12-23).** The client
+requests `NONANTIALIASED_QUALITY`; 1-bit FreeType glyphs made small Linux UI
+labels hard to read, but plain grayscale antialiasing blended black coverage
+against the transparent key `0xFFFF00FF` and left purple fringes after upload.
+`BlendPixel` now checks for that key colour and thresholds coverage (>= 128)
+to solid text ink instead of blending with magenta; glyphs over opaque
+surfaces keep normal grayscale antialiasing. Small text (below 14 px) uses
+grayscale coverage; larger text stays monochrome. On the Basic page of Game
+Settings the controls keep the widths chosen for the short Korean labels, so
+the longer English translations clipped (for example `Audio Settings`, `Emblem
+Border`, `Login Notification` and both Mail options). `RODECOMP_PORT` widens
+those labels, moves the Login Notification radio buttons and the priority
+High button to keep their spacing, and leaves the Windows sources unchanged.
+
+**Korean service default font (2026-12-23).** When `data/clientinfo.xml` sets
+`servicetype` to `korea`, controls ask for `Gulim` (family 0, HANGUL_CHARSET,
+height 12); the English path in `TextContext::SetFont` instead switches
+family 0 to Arial and adds 3 to the height. Without Gulim installed,
+`FindSystemFace` returned null, so `lfFaceName` was empty and fontconfig picked
+Noto Sans CJK JP: its tall Windows ascent and descent made `OpenFace` choose
+only 8 px for height 12, and thresholding coverage at 128 then erased thin
+strokes, breaking labels such as `BGM`, `Show` and `Receive RODEX by all
+users`. In `GdiText.cpp`, an empty family with Korean language is now treated
+as the default Korean UI face: Arial is opened at em = the requested height
+(12 -> 12 px, 18 -> 18 px) and the fallback face is fontconfig's Gulim match
+at height + 3 so Hangul stays aligned with the Arial baseline. The client
+therefore gets the same readable Arial small text in Korean mode as it does
+from the English path, and the widened Game Settings labels above fit again.
 
 **Stale body class after a job change (2026-12-23).** rAthena can leave a
 character's `body` field at 0 (or its old class) after `jobchange`. The Linux
@@ -623,7 +647,9 @@ and the langtype (the window always asks for family 1, Arial).
   (default 60) writes the back buffer of frame n.
 - `RODECOMP_INPUT_SCRIPT="200:click X Y;260:key 13;300:text abc"` posts input
   at given frames (`render/d3d9/DebugInput.cpp`). `click` moves the real cursor
-  on Windows, because the client reads it with `GetCursorPos`.
+  on Windows, because the client reads it with `GetCursorPos`. `text` sends
+  `WM_KEYDOWN`/`WM_KEYUP` with `VK_PACKET` around each `WM_CHAR`, which the
+  client needs before it accepts typed characters.
 
 ### Graphics options froze for seconds: mode list per index (2026-12-02)
 
@@ -1110,6 +1136,30 @@ before text that no key-down preceded. `VK_PACKET` is bound to no hotkey, the
 edit controls and `CLanguageBase::KeyDown` ignore it, and unlike
 `VK_PROCESSKEY` it does not reach `PumpApplicationMessages`'s
 `ProcessKey` (the Taiwanese input).
+
+### AltGr+0 (French @) disconnects (Linux, 2026-12-24)
+
+On French AZERTY, `@` is AltGr+0, and the 0/à key is the same physical key
+that produces `0` in other layouts. SDL3 reports AltGr on X11 as scancode
+`SDL_SCANCODE_RALT` (230) with keycode `SDLK_MODE` (`0x40000101`) and
+`SDL_KMOD_MODE` in the event modifiers. `VirtualKey` mapped that scancode to
+`VK_MENU`, so the shim set Alt and posted `WM_SYSKEYDOWN` for the 0 key; the
+client's hotkey path matched Alt+0 (`UIWindowMgr::ProcessKeyDown` /
+`ProcessShortcutKey` -> `SendEmotionHotkey`), which sent
+`ID_CZ_REQ_EMOTION_EXPANSION` (`0x0BE9`). rAthena does not implement that
+packet, so it closed the connection and the client showed "Disconnected from
+Server." before `SDL_EVENT_TEXT_INPUT` could deliver the `@`. Pressing other
+number-row keys with AltGr did the same.
+
+`Translate` now recognises the AltGr key (`SDL_SCANCODE_MODE`, or
+`SDL_SCANCODE_RALT` with `SDLK_MODE` / `SDL_KMOD_MODE`), tracks it with
+`g_altGrDown`, and keeps both that key and every key pressed while it is held
+out of the client's key-message path. The composed character still comes
+through `SDL_EVENT_TEXT_INPUT` and its `WM_CHAR` (with the `VK_PACKET`
+key-down fallback above). Plain right Alt on layouts where it is an ordinary
+Alt key is unchanged. Verified on the real French X11 session: AltGr+0 types
+`@` in chat (and does nothing harmful with chat closed), and AltGr+1..9 no
+longer disconnect.
 
 ### "Cannot init d3d" and a hang at exit: the taskbar RECT (Linux, 2026-12-05)
 

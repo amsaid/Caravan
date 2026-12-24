@@ -381,6 +381,7 @@ bool g_pressedThisFrame[3] = {};  // left, right, middle; g_mutex held
 // last chat line, and a line starting with "é" lost its first letter until
 // some other key went down. See Translate's SDL_EVENT_TEXT_INPUT.
 bool g_keyDownSinceText = false;
+bool g_altGrDown = false;
 
 int ButtonIndex(Uint8 button) {
   switch (button) {
@@ -431,6 +432,25 @@ void Translate(const SDL_Event& event) {
       WindowObject* window = FromSdlId(event.key.windowID);
       if (window == nullptr) window = main;
       if (window == nullptr) break;
+      // ISO_Level3_Shift / AltGr is SDLK_MODE on layouts with a level-3
+      // shift (French AZERTY's @ is AltGr+0). The composed text arrives as
+      // SDL_EVENT_TEXT_INPUT; passing the key through as VK_MENU also fires
+      // the client's Alt hotkeys (Alt+0 sends the emotion packet 0x0BE9,
+      // which rAthena rejects with a disconnect) and posts WM_SYSKEYDOWN.
+      // Keep AltGr out of the key-message path entirely.
+      const bool altGrKey = event.key.scancode == SDL_SCANCODE_MODE ||
+        (event.key.scancode == SDL_SCANCODE_RALT &&
+         (event.key.key == SDLK_MODE || (event.key.mod & SDL_KMOD_MODE) != 0));
+      if (altGrKey && event.type == SDL_EVENT_KEY_DOWN) {
+        g_altGrDown = true;
+      }
+      if (altGrKey || g_altGrDown || (event.key.mod & SDL_KMOD_MODE) != 0) {
+        if (altGrKey && event.type == SDL_EVENT_KEY_UP) {
+          g_altGrDown = false;
+        }
+        g_keyDownSinceText = false;
+        break;
+      }
       const int vk = VirtualKey(event.key);
       if (vk == 0) break;
       const bool down = event.type == SDL_EVENT_KEY_DOWN;

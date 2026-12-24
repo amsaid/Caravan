@@ -57,7 +57,11 @@ std::vector<Step> Parse(const char* script) {
       std::string text;
       std::getline(action >> std::ws, text);
       for (unsigned char c : text) {
+        // The client drops WM_CHAR when no WM_KEYDOWN set imeInputActive;
+        // VK_PACKET is the packet Windows synthesises for text without a key.
+        steps.push_back({frame, WM_KEYDOWN, 0xE7, {}});
         steps.push_back({frame, WM_CHAR, c, {}});
+        steps.push_back({frame + 1, WM_KEYUP, 0xE7, {}});
       }
     } else {
       PORT_LOG_WARN("RODECOMP_INPUT_SCRIPT: unknown action '%s'", verb.c_str());
